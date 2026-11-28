@@ -2,11 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 async function main() {
-  const { prepareUpload, completeUpload, recoverUploads } = await import('./api/_lib/upload-intents.mjs');
+  const { prepareUpload, completeUpload, recoverUploads, abandonUploads } = await import('./api/_lib/upload-intents.mjs');
   const rows = new Map(), objects = new Set();
-  let rejectLibraryWrite = true;
+  let rejectLibraryWrite = true, listFails = false;
   const db = {
-    storage: { from: () => ({ list: async (_folder, options) => ({ data: objects.has(options.search) ? [{ name: options.search, metadata: { size: 10 } }] : [] }) }) },
+    storage: { from: () => ({ list: async (_folder, options) => listFails ? { error: { message: 'synthetic outage' } }
+      : { data: objects.has(options.search) ? [{ name: options.search, metadata: { size: 10 } }] : [] } }) },
     from() {
       let key, changes, expected, prefix, phase, limit, inserting = false;
       const q = {
@@ -62,6 +63,29 @@ async function main() {
   const last = await recoverUploads(db);
   assert.equal(last.clips.length, 1);
   assert.equal(last.hasMore, false);
+
+  // A rejected transfer leaves an intent whose audio never arrived. Discarding clears only those.
+  rows.clear(); objects.clear();
+  const intent = id => ['hype:upload:' + id, () => rows.get('hype:upload:' + id).data.phase];
+  const prepare = id => prepareUpload(db, id, id + '.webm', { id, title: id }, 'https://fixture.invalid/' + id + '.webm');
+  await prepare('rejected');
+  await prepare('stored');
+  objects.add('stored.webm');
+  const dropped = await abandonUploads(db);
+  assert.equal(dropped.abandoned, 1);
+  assert.deepEqual(dropped.clips.map(c => c.id), ['stored'], 'stored audio is saved to the library, never discarded');
+  assert.equal(intent('rejected')[1](), 'abandoned');
+  assert.equal((await recoverUploads(db)).pending, 0, 'a discarded upload stops being reported');
+  // Retrying from the form revives it, so a lost reply can still be recovered.
+  await prepare('rejected');
+  assert.equal(intent('rejected')[1](), 'pending');
+  objects.add('rejected.webm');
+  assert.deepEqual((await recoverUploads(db)).clips.map(c => c.id), ['rejected']);
+  // When the audio cannot be checked, nothing is discarded.
+  await prepare('unknown');
+  listFails = true;
+  const unsure = await abandonUploads(db);
+  assert.deepEqual([unsure.abandoned, unsure.pending, intent('unknown')[1]()], [0, 1, 'pending']);
   console.log('upload-recovery.selfcheck.js: intents survive failed metadata and retries preserve identity');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -13,7 +13,7 @@
 // an 8MB limit. Now it just validates the passphrase and returns a one-time
 // signed upload URL; the client PUTs the raw file straight to Storage.
 import { createClient } from '@supabase/supabase-js'
-import { prepareUpload, completeUpload, recoverUploads } from './_lib/upload-intents.mjs'
+import { prepareUpload, completeUpload, recoverUploads, abandonUploads } from './_lib/upload-intents.mjs'
 import { createUploadGate } from './_lib/upload-access.mjs'
 const uploadGate = createUploadGate()
 
@@ -39,13 +39,14 @@ export default async function handler(req, res) {
   }
 
   const { filename, contentType, metadata, action, uploadId } = req.body || {}
-  if (action === 'complete' || action === 'recover') {
+  if (action === 'complete' || action === 'recover' || action === 'abandon') {
     if (action === 'complete' && (typeof uploadId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(uploadId))) {
       return res.status(400).json({ error: 'Invalid upload identity' })
     }
     try {
       const db = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
-      return res.status(200).json(action === 'recover' ? await recoverUploads(db) : await completeUpload(db, uploadId))
+      const run = action === 'recover' ? recoverUploads : action === 'abandon' ? abandonUploads : null
+      return res.status(200).json(run ? await run(db) : await completeUpload(db, uploadId))
     } catch {
       return res.status(503).json({ error: 'Audio metadata is awaiting confirmation. Retry unfinished uploads.' })
     }

@@ -258,7 +258,9 @@
   .tab .tab-emoji { font-size: 16px; }
   .tab.active { color: var(--text-primary); background: rgba(255,255,255,0.07); border-color: var(--border-strong); }
   .home-tools { display:flex; justify-content:flex-end; gap:10px; margin-bottom:14px; }
-  .home-tools button, #retry-uploads, .search-play, .search-open, dialog button { padding:12px; border:1px solid var(--border-strong); border-radius:10px; background:var(--bg-card); color:var(--text-primary); font:inherit; cursor:pointer; }
+  .home-tools button, #retry-uploads, #discard-uploads, .search-play, .search-open, dialog button { padding:12px; border:1px solid var(--border-strong); border-radius:10px; background:var(--bg-card); color:var(--text-primary); font:inherit; cursor:pointer; }
+  #discard-uploads { margin-top:8px; }
+  #upload-recovery-status:not(:empty) { display:block; margin:8px 0 12px; }
   dialog { box-sizing:border-box; width:min(620px, calc(100% - 24px)); max-height:85dvh; overflow:auto; padding:16px; border:1px solid var(--border-strong); border-radius:16px; background:var(--bg-card); color:var(--text-primary); }
   dialog::backdrop { background:rgba(0,0,0,.75); }
   dialog .back-row { justify-content:space-between; }
@@ -313,6 +315,7 @@
     </section>
     <button type="button" id="sync-status-indicator" disabled style="font-size:11px; color:var(--text-secondary); margin:-8px 0 12px;"></button>
     <button type="button" id="retry-uploads">Retry unfinished uploads</button>
+    <button type="button" id="discard-uploads" hidden>Discard unfinished uploads</button>
     <span id="upload-recovery-status" role="status"></span>
     <input type="search" id="global-search-input" aria-label="Search everything you've said" placeholder="Search everything you've said..." style="width: 100%; margin-bottom: 16px; box-sizing: border-box;">
     <div id="global-search-results" style="display:none"></div>
@@ -613,22 +616,37 @@
     });
 
     let recoveringUploads = false;
+    function showUploadResult(result, status) {
+      status.textContent = result.pending ? result.pending + ' uploads awaiting confirmation. Keep the original files.' : '';
+      if (result.hasMore) status.textContent += ' More uploads remain. Retry unfinished uploads again.';
+      document.getElementById('discard-uploads').hidden = !(result.pending || result.hasMore);
+      if (result.clips.length) {
+        renderHome();
+        if (currentMentality !== null) renderSection(currentPillar, currentMentality);
+      }
+    }
     async function recoverUnfinishedUploads(ask) {
       if (recoveringUploads) return;
       recoveringUploads = true;
       const status = document.getElementById('upload-recovery-status');
       try {
-        const result = await HypeAudio.recoverUploads(ask);
-        status.textContent = result.pending ? result.pending + ' uploads awaiting confirmation. Keep the original files.' : '';
-        if (result.hasMore) status.textContent += ' More uploads remain. Retry unfinished uploads again.';
-        if (result.clips.length) {
-          renderHome();
-          if (currentMentality !== null) renderSection(currentPillar, currentMentality);
-        }
+        showUploadResult(await HypeAudio.recoverUploads(ask), status);
       } catch (e) { status.textContent = 'Upload recovery unavailable. Retry when connected.'; }
       finally { recoveringUploads = false; }
     }
+    async function discardUnfinishedUploads() {
+      if (recoveringUploads || !confirm('Discard unfinished uploads whose audio never arrived? Any audio that did arrive is saved to your library.')) return;
+      recoveringUploads = true;
+      const status = document.getElementById('upload-recovery-status');
+      try {
+        const result = await HypeAudio.discardUploads();
+        showUploadResult(result, status);
+        if (result.abandoned) status.textContent = (result.abandoned + ' unfinished uploads discarded. ' + status.textContent).trim();
+      } catch (e) { status.textContent = 'Could not discard. Retry when connected.'; }
+      finally { recoveringUploads = false; }
+    }
     document.getElementById('retry-uploads').onclick = function () { recoverUnfinishedUploads(true); };
+    document.getElementById('discard-uploads').onclick = discardUnfinishedUploads;
     window.addEventListener('online', function () { recoverUnfinishedUploads(false); });
     if (window.HypeAuth) window.HypeAuth.onChange(function (session) { if (session) recoverUnfinishedUploads(false); });
     recoverUnfinishedUploads(false);

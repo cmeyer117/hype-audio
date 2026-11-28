@@ -91,6 +91,13 @@ async function main() {
     assert.equal(fake.created[0][0], 'https://vikpcejlyxieguorwysf.supabase.co');
     assert.equal(fake.created[0][1], 'svc-key', 'service role key comes from env');
 
+    // Discard is an upload action like complete and recover: behind the passphrase, and never a signed URL.
+    reset();
+    assert.equal((await call('POST', { 'x-upload-secret': 'nope' }, { action: 'abandon' })).code, 401);
+    const abandon = await call('POST', auth, { action: 'abandon' });
+    assert.equal(abandon.code, 503, 'this fake cannot read intents: the action ran and failed closed, not as an upload');
+    assert.equal(fake.names.length, 0);
+
     reset();
     fake.signed = { data: null, error: { message: 'boom' } };
     assert.equal((await call('POST', auth, good)).code, 502, 'signed-url failure -> 502');

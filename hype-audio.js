@@ -1212,6 +1212,15 @@
     if (!listClips().some(function (item) { return item.id === clip.id; })) addClip(clip);
   }
 
+  // Gives up on unfinished uploads whose audio never arrived; the server saves any that did arrive.
+  async function discardUploads() {
+    var secret = getUploadSecret();
+    if (!secret) return { clips: [], abandoned: 0, pending: 0 };
+    var result = await uploadAction(secret, { action: 'abandon' });
+    (result.clips || []).forEach(rememberConfirmedClip);
+    return result;
+  }
+
   async function recoverUploads(ask) {
     var secret;
     try { secret = localStorage.getItem(UPLOAD_SECRET_KEY); } catch (e) {}
@@ -1323,6 +1332,7 @@
       onPlaybackChange: onPlaybackChange,
       uploadClipFile: uploadClipFile,
       recoverUploads: recoverUploads,
+      discardUploads: discardUploads,
       sendToContentIdea: sendToContentIdea,
       migrateMentalityCasing: migrateMentalityCasing,
       migrateGogginsToMindset: migrateGogginsToMindset,
@@ -1398,6 +1408,7 @@
       confirmMentality: confirmMentality,
       uploadClipFile: uploadClipFile,
       recoverUploads: recoverUploads,
+      discardUploads: discardUploads,
       getPlaybackContext: getPlaybackContext,
       explainQueuePick: explainQueuePick,
       submitQueueFeedback: submitQueueFeedback,

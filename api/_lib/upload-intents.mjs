@@ -16,6 +16,11 @@ export async function prepareUpload(db, id, objectName, metadata, publicUrl) {
       conflict.code = 'UPLOAD_IDENTITY_CONFLICT'
       throw conflict
     }
+    // Retrying a discarded upload makes it recoverable again.
+    if (original.phase === 'abandoned') {
+      const revived = await db.from('app_state').update({ data: { ...original, phase: 'pending' }, updated_at: now() }).eq('key', intentKey(id))
+      if (revived.error) throw new Error('Upload metadata intent could not be saved')
+    }
   }
 }
 
@@ -64,10 +69,35 @@ export async function completeUpload(db, id) {
   return { confirmed: true, clip }
 }
 
-export async function recoverUploads(db) {
-  const { data, error } = await db.from('app_state').select('key,data').like('key', 'hype:upload:%')
+async function pendingIntents(db) {
+  const { data, error } = await db.from('app_state').select('key,data,updated_at').like('key', 'hype:upload:%')
     .eq('data->>phase', 'pending').order('updated_at').limit(11)
   if (error) throw new Error('Unfinished uploads could not be read')
+  return data
+}
+
+// The owner's "give up": a rejected transfer leaves an intent with no audio, reported as waiting for ever. Only an intent whose audio is
+// verifiably absent is marked abandoned. Audio that did arrive is saved to the library, and a failed check keeps the intent.
+export async function abandonUploads(db) {
+  const data = await pendingIntents(db)
+  const clips = []
+  let abandoned = 0, pending = 0
+  for (const row of (data ?? []).slice(0, 10)) {
+    try {
+      const result = await completeUpload(db, row.key.slice('hype:upload:'.length))
+      if (result.confirmed) { clips.push(result.clip); continue }
+      // Conditional on the revision just read, so a retry that started meanwhile is left alone.
+      const write = await db.from('app_state').update({ data: { ...row.data, phase: 'abandoned' }, updated_at: now() })
+        .eq('key', row.key).eq('updated_at', row.updated_at).select('key')
+      if (write.error || !write.data?.length) pending++
+      else abandoned++
+    } catch { pending++ }
+  }
+  return { clips, abandoned, pending, hasMore: (data?.length ?? 0) > 10 }
+}
+
+export async function recoverUploads(db) {
+  const data = await pendingIntents(db)
   const clips = []
   let pending = 0
   for (const row of (data ?? []).slice(0, 10)) {

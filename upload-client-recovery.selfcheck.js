@@ -40,6 +40,15 @@ async function main() {
   // A retry whose object is already stored also gets a rejected PUT: the server's confirmation still wins.
   confirmed = true;
   assert.equal((await HypeAudio.uploadClipFile(file, clip)).url, clip.storage_url);
+  // Discarding asks the server to abandon, and keeps any clip it found stored after all.
+  const sent = [];
+  global.fetch = async (url, options) => {
+    sent.push(JSON.parse(options.body));
+    return { ok: true, status: 200, json: async () => ({ abandoned: 1, pending: 0, clips: [{ ...clip, id: 'found' }] }) };
+  };
+  assert.equal((await HypeAudio.discardUploads()).abandoned, 1);
+  assert.deepEqual(sent, [{ action: 'abandon' }]);
+  assert.equal(HypeAudio.listClips().some(c => c.id === 'found'), true);
   console.log('upload-client-recovery.selfcheck.js: uncertain PUT, confirmation and recovery are idempotent');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

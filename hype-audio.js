@@ -1156,7 +1156,7 @@
         filename: file.name, contentType: file.type || 'audio/webm', metadata: metadata,
       });
     } catch (e) {
-      return reportUpload(e.name === 'AbortError' ? 'Upload authorization timed out. Retry with this form.' : (e.message || 'Upload authorization failed.'));
+      return reportUpload(e.name === 'AbortError' ? 'Upload authorization timed out. Retry with this form.' : uploadErrorText(e, 'Upload authorization failed. Retry when connected.'));
     }
 
     var putRes;
@@ -1202,10 +1202,22 @@
       });
       if (res.status === 401) clearUploadSecret();
       var body;
-      try { body = await res.json(); } catch (e) { throw new Error('Upload request failed (' + res.status + ').'); }
-      if (!res.ok) throw new Error(typeof body.error === 'string' ? body.error : ('Upload request failed (' + res.status + ').'));
+      try { body = await res.json(); } catch (e) { throw serverUploadError('Upload request failed (' + res.status + ').'); }
+      if (!res.ok) throw serverUploadError(typeof body.error === 'string' ? body.error : ('Upload request failed (' + res.status + ').'));
       return body;
     } finally { clearTimeout(timer); }
+  }
+
+  // An error built from the server's own answer. A fetch that never got one (offline, timed out) has no such mark.
+  function serverUploadError(message) {
+    var e = new Error(message);
+    e.server = true;
+    return e;
+  }
+
+  // What to show for a failed upload call: the server's words when it answered, otherwise the fallback, never the browser's raw "Failed to fetch".
+  function uploadErrorText(e, fallback) {
+    return (e && e.server && e.message) || fallback;
   }
 
   function rememberConfirmedClip(clip) {
@@ -1334,6 +1346,7 @@
       uploadClipFile: uploadClipFile,
       recoverUploads: recoverUploads,
       discardUploads: discardUploads,
+      uploadErrorText: uploadErrorText,
       sendToContentIdea: sendToContentIdea,
       migrateMentalityCasing: migrateMentalityCasing,
       migrateGogginsToMindset: migrateGogginsToMindset,
@@ -1410,6 +1423,7 @@
       uploadClipFile: uploadClipFile,
       recoverUploads: recoverUploads,
       discardUploads: discardUploads,
+      uploadErrorText: uploadErrorText,
       getPlaybackContext: getPlaybackContext,
       explainQueuePick: explainQueuePick,
       submitQueueFeedback: submitQueueFeedback,

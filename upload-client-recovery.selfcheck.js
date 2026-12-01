@@ -52,6 +52,25 @@ async function main() {
   // A non-JSON error body (HTML gateway page) must not leak the raw JSON parse error.
   global.fetch = async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } });
   await assert.rejects(HypeAudio.recoverUploads(), { message: 'Upload request failed (502).' });
+  // 2026-12-01: the recovery line shows a server's words, but a lost connection keeps the friendly fallback, not the browser's raw "Failed to fetch".
+  const fallback = 'Upload recovery unavailable. Retry when connected.';
+  const textFor = async () => { try { await HypeAudio.recoverUploads(); } catch (e) { return HypeAudio.uploadErrorText(e, fallback); } return 'no error'; };
+  global.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  assert.equal(await textFor(), fallback, 'offline');
+  global.fetch = async () => { const e = new Error('The operation was aborted.'); e.name = 'AbortError'; throw e; };
+  assert.equal(await textFor(), fallback, 'timed out');
+  global.fetch = async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('Unexpected token <'); } });
+  assert.equal(await textFor(), 'Upload request failed (502).', 'non-JSON server answer');
+  global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: 'Wrong upload passphrase.' }) });
+  assert.equal(await textFor(), 'Wrong upload passphrase.', 'a server refusal names itself');
+  assert.equal(HypeAudio.uploadErrorText(null, fallback), fallback);
+  // The same rule for the upload form: starting an upload offline names the retry, not "Failed to fetch".
+  global.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  assert.equal((await HypeAudio.uploadClipFile(file, { ...clip, id: 'offline-form' })).error, 'Upload authorization failed. Retry when connected.');
+  global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: 'Wrong upload passphrase.' }) });
+  assert.equal((await HypeAudio.uploadClipFile(file, { ...clip, id: 'refused-form' })).error, 'Wrong upload passphrase.');
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8'),
+    /catch \(e\) \{ status\.textContent = HypeAudio\.uploadErrorText\(e, 'Upload recovery unavailable\. Retry when connected\.'\); \}/, 'the page uses it');
   console.log('upload-client-recovery.selfcheck.js: uncertain PUT, confirmation and recovery are idempotent');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

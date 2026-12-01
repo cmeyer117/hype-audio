@@ -639,7 +639,7 @@
       const status = document.getElementById('upload-recovery-status');
       try {
         showUploadResult(await HypeAudio.recoverUploads(ask), status);
-      } catch (e) { status.textContent = (e && e.message) || 'Upload recovery unavailable. Retry when connected.'; }
+      } catch (e) { status.textContent = HypeAudio.uploadErrorText(e, 'Upload recovery unavailable. Retry when connected.'); }
       finally { recoveringUploads = false; }
     }
     async function discardUnfinishedUploads() {

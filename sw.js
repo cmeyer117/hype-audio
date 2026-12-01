@@ -7,6 +7,11 @@
 const APP_SHELL_CACHE = 'hype-audio-shell-v9';
 const AUDIO_CACHE = 'hype-audio-clips-v1';
 
+// Activate deletes every cache not named here, so superseded app-shell versions don't persist.
+function shouldKeepCache(name) {
+  return name === APP_SHELL_CACHE || name === AUDIO_CACHE;
+}
+
 function isAudioClipRequest(url) {
   return url.indexOf('/storage/v1/object/public/hype-audio/') !== -1;
 }
@@ -67,7 +72,11 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') 
   });
 
   self.addEventListener('activate', function (event) {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+      caches.keys().then(function (names) {
+        return Promise.all(names.filter(function (n) { return !shouldKeepCache(n); }).map(function (n) { return caches.delete(n); }));
+      }).then(function () { return self.clients.claim(); })
+    );
   });
 
   self.addEventListener('fetch', function (event) {
@@ -88,5 +97,5 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') 
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { isAudioClipRequest: isAudioClipRequest, isHealthRequest: isHealthRequest, stripRangeRequest: stripRangeRequest, canServeCached: canServeCached };
+  module.exports = { shouldKeepCache: shouldKeepCache, isAudioClipRequest: isAudioClipRequest, isHealthRequest: isHealthRequest, stripRangeRequest: stripRangeRequest, canServeCached: canServeCached };
 }

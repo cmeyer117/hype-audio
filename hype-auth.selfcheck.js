@@ -76,6 +76,10 @@ function load(auth) {
     eq(msg, 'Invalid login credentials', 'a sign-in error surfaces its message');
   }
 
+  // Sign-in inputs need an accessible name, not just a placeholder.
+  eq(/id=\"ha-email\"[^>]*aria-label=\"Email\"/.test(source), true, 'email input has aria-label');
+  eq(/id=\"ha-pass\"[^>]*aria-label=\"Password\"/.test(source), true, 'password input has aria-label');
+
   console.log('hype-auth.selfcheck.js: all assertions passed');
   process.exit(0);
 })();

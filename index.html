@@ -834,7 +834,7 @@
         btn.onclick = function () {
           const clip = HypeAudio.pickRandom({ mentality: c.key, deliveryRole: ['instructional_cue'] });
           if (!clip) {
-            alert('No ' + c.label + ' cue recorded yet -- use Record a clip below, mentality: ' + c.key + ', delivery role: Instructional cue.');
+            alert('No ' + c.label + ' cue yet. Record one with Add, mentality ' + c.label + ', delivery role Instructional cue.');
             return;
           }
           HypeAudio.playClip(clip, { useCase: clip.use_case, deliveryRole: clip.delivery_role });
@@ -867,7 +867,7 @@
       clips.forEach(function (c) { counts[c.mentality] = (counts[c.mentality] || 0) + 1; });
       const mentalities = Object.keys(counts).sort();
       if (!mentalities.length) {
-        tiles.innerHTML = '<div class="empty-state">No ' + meta.label.toLowerCase() + ' clips yet — upload one above.</div>';
+        tiles.innerHTML = '<div class="empty-state">No ' + meta.label.toLowerCase() + ' clips yet — add one with the Add button.</div>';
         return;
       }
       mentalities.forEach(function (m) {
@@ -1247,7 +1247,7 @@
       randomBtn.onclick = function () {
         if (HypeAudio.isPlayingRandomFilter({ pillar: key, mentality: mentality })) { HypeAudio.stopPlayback(); renderSection(key, mentality); return; }
         const clip = HypeAudio.playRandomLoop({ pillar: key, mentality: mentality });
-        if (!clip) { alert('No ' + mentalityLabel(mentality) + ' clips yet — upload one below.'); return; }
+        if (!clip) { alert('No ' + mentalityLabel(mentality) + ' clips yet — add one with the Add button.'); return; }
         renderSection(key, mentality);
       };
 
@@ -1266,7 +1266,7 @@
       list.innerHTML = '';
       const clips = HypeAudio.listActiveClips().filter(function (c) { return c.pillar === key && c.mentality === mentality; });
       if (!clips.length) {
-        list.innerHTML = '<div class="empty-state">No ' + escapeHtml(mentalityLabel(mentality).toLowerCase()) + ' clips yet — upload one above.</div>';
+        list.innerHTML = '<div class="empty-state">No ' + escapeHtml(mentalityLabel(mentality).toLowerCase()) + ' clips yet — add one with the Add button.</div>';
         return;
       }
       clips.forEach(function (clip) {

@@ -49,6 +49,9 @@ async function main() {
   assert.equal((await HypeAudio.discardUploads()).abandoned, 1);
   assert.deepEqual(sent, [{ action: 'abandon' }]);
   assert.equal(HypeAudio.listClips().some(c => c.id === 'found'), true);
+  // A non-JSON error body (HTML gateway page) must not leak the raw JSON parse error.
+  global.fetch = async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } });
+  await assert.rejects(HypeAudio.recoverUploads(), { message: 'Upload request failed (502).' });
   console.log('upload-client-recovery.selfcheck.js: uncertain PUT, confirmation and recovery are idempotent');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

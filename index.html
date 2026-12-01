@@ -617,7 +617,7 @@
 
     let recoveringUploads = false;
     function showUploadResult(result, status) {
-      status.textContent = result.pending ? result.pending + ' uploads awaiting confirmation. Keep the original files.' : '';
+      status.textContent = result.pending ? result.pending + (result.pending === 1 ? ' upload' : ' uploads') + ' awaiting confirmation. Keep the original files.' : '';
       if (result.hasMore) status.textContent += ' More uploads remain. Retry unfinished uploads again.';
       document.getElementById('discard-uploads').hidden = !(result.pending || result.hasMore);
       if (result.clips.length) {
@@ -631,7 +631,7 @@
       const status = document.getElementById('upload-recovery-status');
       try {
         showUploadResult(await HypeAudio.recoverUploads(ask), status);
-      } catch (e) { status.textContent = 'Upload recovery unavailable. Retry when connected.'; }
+      } catch (e) { status.textContent = (e && e.message) || 'Upload recovery unavailable. Retry when connected.'; }
       finally { recoveringUploads = false; }
     }
     async function discardUnfinishedUploads() {

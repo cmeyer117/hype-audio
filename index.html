@@ -579,6 +579,33 @@
       })
       .catch(function () {});
 
+    // SYNC-AGE-BEGIN
+    // The '(Ns ago)' suffix is derived from lastSyncedAt, so re-render it on a timer; otherwise it freezes until the next status change.
+    let syncShown = { status: null, at: null }, syncAgeTimer = null;
+    function syncStatusRender(status, lastSyncedAt) {
+      syncShown = { status: status, at: lastSyncedAt };
+      if (!syncAgeTimer) syncAgeTimer = setInterval(function () { if (syncShown.status === 'synced') syncStatusRender(syncShown.status, syncShown.at); }, 30000);
+      const el = document.getElementById('sync-status-indicator');
+      if (!el) return;
+      const labels = { synced: 'Synced', saving: 'Saving…', retrying: 'Retrying…', offline: 'Offline', blocked: 'Not saving to the cloud — access denied. Changes are only on this device.', signedout: 'Local only — tap to sign in and sync' };
+      // Red only for the permanent-failure state; everything else keeps the normal colour.
+      el.style.color = status === 'blocked' ? '#f87171' : 'var(--text-secondary)';
+      // Signed out: the indicator becomes the sign-in button (playback never waits on this).
+      const tappable = status === 'signedout' && window.HypeAuth;
+      el.onclick = tappable ? function () { window.HypeAuth.showLogin(); } : null;
+      el.disabled = !tappable;
+      el.style.cursor = tappable ? 'pointer' : '';
+      el.style.textDecoration = tappable ? 'underline' : '';
+      let text = labels[status] || status;
+      if (status === 'synced' && lastSyncedAt) {
+        const secs = Math.max(0, Math.round((Date.now() - lastSyncedAt) / 1000));
+        const ago = secs < 60 ? secs + 's ago' : Math.round(secs / 60) + 'm ago';
+        text += ' (' + ago + ')';
+      }
+      el.textContent = text;
+    }
+    // SYNC-AGE-END
+
     // Cloud sync for the hype_audio localStorage key — this is what
     // makes Row's mini-player and this app share the same library.
     window.initCloudSync({
@@ -593,26 +620,7 @@
         if (currentMentality !== null) renderSection(currentPillar, currentMentality);
         else if (currentPillar) renderSubcats(currentPillar);
       },
-      onStatusChange: function (status, lastSyncedAt) {
-        const el = document.getElementById('sync-status-indicator');
-        if (!el) return;
-        const labels = { synced: 'Synced', saving: 'Saving…', retrying: 'Retrying…', offline: 'Offline', blocked: 'Not saving to the cloud — access denied. Changes are only on this device.', signedout: 'Local only — tap to sign in and sync' };
-        // Red only for the permanent-failure state; everything else keeps the normal colour.
-        el.style.color = status === 'blocked' ? '#f87171' : 'var(--text-secondary)';
-        // Signed out: the indicator becomes the sign-in button (playback never waits on this).
-        const tappable = status === 'signedout' && window.HypeAuth;
-        el.onclick = tappable ? function () { window.HypeAuth.showLogin(); } : null;
-        el.disabled = !tappable;
-        el.style.cursor = tappable ? 'pointer' : '';
-        el.style.textDecoration = tappable ? 'underline' : '';
-        let text = labels[status] || status;
-        if (status === 'synced' && lastSyncedAt) {
-          const secs = Math.max(0, Math.round((Date.now() - lastSyncedAt) / 1000));
-          const ago = secs < 60 ? secs + 's ago' : Math.round(secs / 60) + 'm ago';
-          text += ' (' + ago + ')';
-        }
-        el.textContent = text;
-      },
+      onStatusChange: syncStatusRender,
     });
 
     let recoveringUploads = false;

@@ -1,7 +1,6 @@
 // =============================================================
-// Shared cloud-sync helper. Each page calls initCloudSync({...}).
-// Replace the two placeholders with your Supabase project URL +
-// publishable key (same ones you used in topbar.js/gym.html).
+// Shared cloud-sync helper. initCloudSync({appKey, syncedKeys, syncedPrefixes, onApplied, ...}) syncs the listed
+// localStorage keys with the app_state row `appKey` under the owner session (hype-auth.js), using compare-and-swap writes.
 // =============================================================
 (function () {
   'use strict';

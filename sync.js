@@ -462,9 +462,19 @@
   };
 
   // Item 4.3 (phase-aware clip selection): Row's current season phase name (e.g. 'peak').
+  // The last fetched phase is kept under an unsynced key (not in syncedKeys) so a state button can read it
+  // synchronously and play first; a failed fetch leaves the previous value alone.
+  const PHASE_CACHE_KEY = 'hype_row_phase_cache';
+  window.hypeCachedRowPhase = function () {
+    try { return localStorage.getItem(PHASE_CACHE_KEY) || null; } catch { return null; }
+  };
   window.hypeFetchRowPhase = async function () {
     const signals = await fetchRowTrainingSignals();
-    return signals?.phase ?? null;
+    const phase = signals?.phase ?? null;
+    if (typeof phase === 'string' && phase) {
+      try { localStorage.setItem(PHASE_CACHE_KEY, phase); } catch { /* storage full/blocked: cache is best-effort */ }
+    }
+    return phase;
   };
 
   // Deleting a clip used to only tombstone it, leaving its audio file in the hype-audio bucket forever

@@ -12,7 +12,7 @@ const vm = require('vm');
 
 const source = fs.readFileSync(path.join(__dirname, 'sync.js'), 'utf8');
 
-function loadSandbox(fakeSupa) {
+function loadSandbox(fakeSupa, store) {
   // sync.js reads window.SUPABASE_CONFIG at load (supabase-config.js in the
   // browser) -- the sandbox has to provide it or the script throws before
   // the fetch helpers are ever defined. Placeholder values only: the fake
@@ -23,6 +23,7 @@ function loadSandbox(fakeSupa) {
       SUPABASE_CONFIG: { URL: 'https://selfcheck.invalid', KEY: 'selfcheck-key' },
     },
     console,
+    localStorage: store || { getItem: () => null, setItem() {}, removeItem() {} },
     setTimeout,
     clearTimeout,
   };
@@ -90,6 +91,22 @@ async function main() {
     const sandbox = loadSandbox(fake(() => new Promise(() => {})));
     assertEqual([...(await sandbox.window.hypeFetchRowWorkoutDates())], [], 'a stalled request degrades to an empty Set instead of hanging');
     assertEqual(await sandbox.window.hypeFetchRowPhase(), null, 'a stalled request degrades to a null phase');
+  }
+
+  // Play-first (2026-12-01): the last fetched phase is kept in an unsynced localStorage key and read
+  // synchronously, so a state button never waits on the 3 s network call.
+  {
+    const mem = {};
+    const store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+    const sandbox = loadSandbox(fake(() => Promise.resolve({ data: { session_dates: [], phase: 'peak' }, error: null })), store);
+    assertEqual(typeof sandbox.window.hypeCachedRowPhase, 'function', 'exposes a synchronous cached-phase reader');
+    assertEqual(sandbox.window.hypeCachedRowPhase(), null, 'no cached phase before the first fetch');
+    await sandbox.window.hypeFetchRowPhase();
+    assertEqual(sandbox.window.hypeCachedRowPhase(), 'peak', 'a successful fetch is cached');
+    assertEqual(Object.keys(mem), ['hype_row_phase_cache'], 'cached under the unsynced key');
+    const failing = loadSandbox(fake(() => Promise.reject(new Error('down'))), store);
+    await failing.window.hypeFetchRowPhase();
+    assertEqual(failing.window.hypeCachedRowPhase(), 'peak', 'a failed fetch keeps the last known phase');
   }
 
   console.log('hype-fetch-row-workout-dates.selfcheck.js: all assertions passed');

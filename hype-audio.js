@@ -1201,7 +1201,8 @@
         body: JSON.stringify(data),
       });
       if (res.status === 401) clearUploadSecret();
-      var body = await res.json();
+      var body;
+      try { body = await res.json(); } catch (e) { throw new Error('Upload request failed (' + res.status + ').'); }
       if (!res.ok) throw new Error(typeof body.error === 'string' ? body.error : ('Upload request failed (' + res.status + ').'));
       return body;
     } finally { clearTimeout(timer); }

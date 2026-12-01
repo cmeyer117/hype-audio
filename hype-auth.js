@@ -114,8 +114,8 @@
         '<form id="ha-form" style="width:100%;max-width:340px;padding:32px 28px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);background:#111;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;margin:0 16px;">' +
           '<div style="color:#FAFAFA;font-size:17px;font-weight:700;">Hype Audio &mdash; sign in to sync</div>' +
           '<div style="color:rgba(250,250,250,0.6);font-size:12px;">Playback works without this. Signing in lets your library sync to the cloud.</div>' +
-          '<input id="ha-email" type="email" placeholder="Email" autocomplete="username" style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0A0A0B;color:#FAFAFA;font-size:14px;">' +
-          '<input id="ha-pass" type="password" placeholder="Password" autocomplete="current-password" style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0A0A0B;color:#FAFAFA;font-size:14px;">' +
+          '<input id="ha-email" type="email" placeholder="Email" aria-label="Email" autocomplete="username" style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0A0A0B;color:#FAFAFA;font-size:14px;">' +
+          '<input id="ha-pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0A0A0B;color:#FAFAFA;font-size:14px;">' +
           '<div id="ha-error" style="color:#FF6B6B;font-size:12px;display:none;"></div>' +
           '<button type="submit" style="padding:12px;border-radius:12px;border:0;background:#FAFAFA;color:#0A0A0B;font-size:14px;font-weight:700;cursor:pointer;">Sign in</button>' +
           '<button type="button" id="ha-cancel" style="padding:8px;border:0;background:none;color:rgba(250,250,250,0.5);font-size:12px;cursor:pointer;">Not now (stay local)</button>' +

@@ -40,7 +40,9 @@ export async function completeUpload(db, id) {
     if (!data || typeof data !== 'object' || Array.isArray(data) || (data.hype_audio !== undefined && !Array.isArray(data.hype_audio))) throw new Error('Library metadata is malformed')
     const clips = data.hype_audio ?? []
     const existing = clips.find(item => item.id === id)
-    if (clips.some(item => item.id === id && item.deleted)) throw new Error('This clip was deleted while its upload was pending')
+    if (clips.some(item => item.id === id && item.deleted)) {
+      throw Object.assign(new Error('This clip was deleted while its upload was pending'), { code: 'CLIP_DELETED' })
+    }
     if (existing) {
       if (existing.storage_url !== saved.clip.storage_url) throw new Error('Clip identity already belongs to another upload')
       clip = existing
@@ -84,7 +86,9 @@ export async function abandonUploads(db) {
   let abandoned = 0, pending = 0
   for (const row of (data ?? []).slice(0, 10)) {
     try {
+      // A clip deleted while pending can never complete, so it is discarded like one whose audio never arrived.
       const result = await completeUpload(db, row.key.slice('hype:upload:'.length))
+        .catch(error => { if (error.code === 'CLIP_DELETED') return { confirmed: false }; throw error })
       if (result.confirmed) { clips.push(result.clip); continue }
       // Conditional on the revision just read, so a retry that started meanwhile is left alone.
       const write = await db.from('app_state').update({ data: { ...row.data, phase: 'abandoned' }, updated_at: now() })

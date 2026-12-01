@@ -86,6 +86,14 @@ async function main() {
   listFails = true;
   const unsure = await abandonUploads(db);
   assert.deepEqual([unsure.abandoned, unsure.pending, intent('unknown')[1]()], [0, 1, 'pending']);
+  // A clip deleted while its upload was pending can never complete, so discarding has to clear it.
+  listFails = false; rows.clear(); objects.clear();
+  await prepare('removed');
+  objects.add('removed.webm');
+  rows.set('hype-audio', { key: 'hype-audio', data: { hype_audio: [{ id: 'removed', deleted: true }] }, updated_at: new Date().toISOString() });
+  const cleared = await abandonUploads(db);
+  assert.deepEqual([cleared.abandoned, cleared.pending, cleared.clips.length, intent('removed')[1]()], [1, 0, 0, 'abandoned']);
+  assert.deepEqual(rows.get('hype-audio').data.hype_audio, [{ id: 'removed', deleted: true }], 'the deletion stands');
   console.log('upload-recovery.selfcheck.js: intents survive failed metadata and retries preserve identity');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

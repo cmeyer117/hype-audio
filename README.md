@@ -1,13 +1,11 @@
 # hype-audio-app
 
 Standalone motivation-audio app — upload short hype clips (Goggins/Dorian-style),
-play them back by mentality/moment, filtered by pillar (`iron`/`faith`). This repo
-is the canonical copy of `hype-audio.js`, manually re-copied to the `row` repo
-whenever it changes (Row's `gym.html` mini-player calls into it). `sync.js` is
-deliberately NOT kept in sync with Row's copy -- Row has its own real divergence
-(an owner-auth token flow this single-passphrase app doesn't have). Before
-overwriting anything in Row from here, check `git log -- <file>` in Row first --
-see `hype-audio.js`'s own header comment and Row's `hype-audio.selfcheck.cjs`.
+play them back by mentality/moment, filtered by pillar (`iron`/`faith`). Row's gym
+player is an independent fork (`row-hype.js` in the Row repo); nothing is copied
+between the two repos, so a playback fix Row needs is a second commit there. Clip
+metadata syncs through `sync.js` under an owner session (`hype-auth.js`); uploads
+also go through `/api/upload-clip` with a passphrase.
 
 Live: https://hype-audio-app.vercel.app
 

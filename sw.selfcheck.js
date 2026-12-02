@@ -62,11 +62,11 @@ assertEqual(isHealthRequest('https://hype-audio-app.vercel.app/api/health?x=1'),
 assertEqual(isHealthRequest('https://hype-audio-app.vercel.app/api/upload-clip'), false, 'other API paths are untouched');
 assertEqual(isHealthRequest('https://hype-audio-app.vercel.app/index.html'), false, 'the app shell is untouched');
 
-// activate: old app-shell caches (v1-v9) must be deleted; only the current shell and the audio clip cache are kept
+// activate: old app-shell caches (v1-v10) must be deleted; only the current shell and the audio clip cache are kept
 const { shouldKeepCache } = require('./sw.js');
-assertEqual(shouldKeepCache('hype-audio-shell-v10'), true, 'the current app-shell cache is kept');
+assertEqual(shouldKeepCache('hype-audio-shell-v11'), true, 'the current app-shell cache is kept');
 assertEqual(shouldKeepCache('hype-audio-clips-v1'), true, 'the audio clip cache is kept');
-assertEqual(shouldKeepCache('hype-audio-shell-v9'), false, 'an old app-shell cache is deleted');
+assertEqual(shouldKeepCache('hype-audio-shell-v10'), false, 'an old app-shell cache is deleted');
 assertEqual(shouldKeepCache('hype-audio-shell-v1'), false, 'the oldest app-shell cache is deleted');
 
 console.log('sw.selfcheck.js: all assertions passed');

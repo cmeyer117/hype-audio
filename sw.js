@@ -4,7 +4,7 @@
 // (cache-as-played, not eager) -- see docs/superpowers/specs/2026-07-26-gym-proof-playback-design.md.
 'use strict';
 
-const APP_SHELL_CACHE = 'hype-audio-shell-v9';
+const APP_SHELL_CACHE = 'hype-audio-shell-v10';
 const AUDIO_CACHE = 'hype-audio-clips-v1';
 
 // Activate deletes every cache not named here, so superseded app-shell versions don't persist.

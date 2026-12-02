@@ -810,14 +810,15 @@
         btn.className = 'moment-btn' + (active ? ' active' : '');
         btn.type = 'button';
         btn.textContent = active ? '■ STOP' : m.label;
-        btn.onclick = async function () {
+        btn.onclick = function () {
           if (HypeAudio.isPlayingRandomFilter({ stateMode: m.key })) { HypeAudio.stopPlayback(); renderHome(); return; }
-          // Item 4.3: peak-week phase (from Row, via hypeFetchRowPhase) biases
-          // this loop's picks toward the mode's calmer clips -- best-effort,
-          // a failed/missing fetch just means no phase weighting this pick.
+          // Item 4.3: peak-week phase (from Row) biases this loop's picks toward the mode's calmer
+          // clips. Play first (no network wait, keeps the tap's user activation): use the last
+          // fetched phase, then refresh it in the background for the next tap.
           let phase = null;
           try {
-            if (typeof window.hypeFetchRowPhase === 'function') phase = await window.hypeFetchRowPhase();
+            if (typeof window.hypeCachedRowPhase === 'function') phase = window.hypeCachedRowPhase();
+            if (typeof window.hypeFetchRowPhase === 'function') window.hypeFetchRowPhase().catch(function () {});
           } catch (e) { phase = null; }
           const clip = HypeAudio.playRandomLoop({ stateMode: m.key, phase: phase });
           if (!clip) { alert('No ' + m.label.toLowerCase() + ' clips yet.'); return; }

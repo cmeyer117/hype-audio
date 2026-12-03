@@ -70,7 +70,11 @@ async function main() {
   global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: 'Wrong upload passphrase.' }) });
   assert.equal((await HypeAudio.uploadClipFile(file, { ...clip, id: 'refused-form' })).error, 'Wrong upload passphrase.');
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8'),
-    /catch \(e\) \{ status\.textContent = HypeAudio\.uploadErrorText\(e, 'Upload recovery unavailable\. Retry when connected\.'\); \}/, 'the page uses it');
+    /catch \(e\) \{ [^\n]*status\.textContent = HypeAudio\.uploadErrorText\(e, 'Upload recovery unavailable\. Retry when connected\.'\); \}/, 'the page uses it');
+  // 2026-12-02: with no stored passphrase and no prompt, recovery cannot run; say so, so the page can show the Retry button.
+  delete store.hype_audio_upload_secret;
+  global.fetch = async () => { throw new Error('must not call the server without a passphrase'); };
+  assert.deepEqual(await HypeAudio.recoverUploads(false), { clips: [], pending: 0, needsSecret: true });
   console.log('upload-client-recovery.selfcheck.js: uncertain PUT, confirmation and recovery are idempotent');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

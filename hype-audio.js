@@ -1238,7 +1238,7 @@
     var secret;
     try { secret = localStorage.getItem(UPLOAD_SECRET_KEY); } catch (e) {}
     if (!secret && ask) secret = getUploadSecret();
-    if (!secret) return { clips: [], pending: 0 };
+    if (!secret) return { clips: [], pending: 0, needsSecret: true };
     var result = await uploadAction(secret, { action: 'recover' });
     (result.clips || []).forEach(rememberConfirmedClip);
     return result;

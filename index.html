@@ -314,7 +314,7 @@
       <div class="moment-row" id="play-first-row"></div>
     </section>
     <button type="button" id="sync-status-indicator" disabled style="font-size:11px; color:var(--text-secondary); margin:-8px 0 12px;"></button>
-    <button type="button" id="retry-uploads">Retry unfinished uploads</button>
+    <button type="button" id="retry-uploads" hidden>Retry unfinished uploads</button>
     <button type="button" id="discard-uploads" hidden>Discard unfinished uploads</button>
     <span id="upload-recovery-status" role="status"></span>
     <input type="search" id="global-search-input" aria-label="Search everything you've said" placeholder="Search everything you've said..." style="width: 100%; margin-bottom: 16px; box-sizing: border-box;">
@@ -627,6 +627,7 @@
     function showUploadResult(result, status) {
       status.textContent = result.pending ? result.pending + (result.pending === 1 ? ' upload' : ' uploads') + ' awaiting confirmation. Keep the original files.' : '';
       if (result.hasMore) status.textContent += ' More uploads remain. Retry unfinished uploads again.';
+      document.getElementById('retry-uploads').hidden = !(result.pending || result.hasMore || result.needsSecret);
       document.getElementById('discard-uploads').hidden = !(result.pending || result.hasMore);
       if (result.clips.length) {
         renderHome();
@@ -639,7 +640,7 @@
       const status = document.getElementById('upload-recovery-status');
       try {
         showUploadResult(await HypeAudio.recoverUploads(ask), status);
-      } catch (e) { status.textContent = HypeAudio.uploadErrorText(e, 'Upload recovery unavailable. Retry when connected.'); }
+      } catch (e) { document.getElementById('retry-uploads').hidden = false; status.textContent = HypeAudio.uploadErrorText(e, 'Upload recovery unavailable. Retry when connected.'); }
       finally { recoveringUploads = false; }
     }
     async function discardUnfinishedUploads() {
@@ -1535,7 +1536,7 @@
           delivery_role: metadata.deliveryRole || null,
         };
         const { url, error } = await HypeAudio.uploadClipFile(file, clip);
-        if (!url) { alert(error || 'Upload failed.'); return false; }
+        if (!url) { document.getElementById('retry-uploads').hidden = false; alert(error || 'Upload failed.'); return false; }
         form.reset();
         delete form.dataset.uploadId;
         delete form.dataset.uploadFile;
@@ -1754,7 +1755,7 @@
             delivery_role: document.getElementById('record-delivery-role-input').value || null,
           };
           const { url, error } = await HypeAudio.uploadClipFile(file, clip);
-          if (!url) { alert(error || 'Upload failed.'); return; }
+          if (!url) { document.getElementById('retry-uploads').hidden = false; alert(error || 'Upload failed.'); return; }
           if (cue) HypeAudio.setClipCue(newClipId, cue);
           resetRecordUi();
           if (currentMentality !== null) renderSection(currentPillar, currentMentality);

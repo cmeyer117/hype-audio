@@ -1228,7 +1228,7 @@
   // Gives up on unfinished uploads whose audio never arrived; the server saves any that did arrive.
   async function discardUploads() {
     var secret = getUploadSecret();
-    if (!secret) return { clips: [], abandoned: 0, pending: 0 };
+    if (!secret) return { clips: [], abandoned: 0, pending: 0, needsSecret: true }; // nothing was checked: the page keeps Retry on screen
     var result = await uploadAction(secret, { action: 'abandon' });
     (result.clips || []).forEach(rememberConfirmedClip);
     return result;

@@ -75,6 +75,9 @@ async function main() {
   delete store.hype_audio_upload_secret;
   global.fetch = async () => { throw new Error('must not call the server without a passphrase'); };
   assert.deepEqual(await HypeAudio.recoverUploads(false), { clips: [], pending: 0, needsSecret: true });
+  // 2026-12-03: the same for Discard when the passphrase prompt is cancelled: nothing was checked, so Retry stays on screen.
+  global.window = { prompt: () => null };
+  assert.equal((await HypeAudio.discardUploads()).needsSecret, true);
   console.log('upload-client-recovery.selfcheck.js: uncertain PUT, confirmation and recovery are idempotent');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

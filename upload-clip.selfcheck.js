@@ -12,11 +12,8 @@ async function main() {
   const importLine = /^import \{ createClient \} from '@supabase\/supabase-js'.*$/m;
   assert.ok(importLine.test(src), 'expected supabase import line');
   src = src.replace(importLine, 'const createClient = globalThis.__fakeCreateClient;');
-  // The source runs from a data: URL, which cannot resolve relative imports: point the helper import at its file.
-  const helper = require('url').pathToFileURL(path.join(__dirname, 'api', '_lib', 'upload-access.mjs')).href;
-  src = src.replace("'./_lib/upload-access.mjs'", `'${helper}'`);
-  const recovery = require('url').pathToFileURL(path.join(__dirname, 'api', '_lib', 'upload-intents.mjs')).href;
-  src = src.replace("'./_lib/upload-intents.mjs'", `'${recovery}'`);
+  // The source runs from a data: URL, which cannot resolve relative imports: point every helper import at its file.
+  src = src.replace(/from '(\.\/[^']+)'/g, (_match, relative) => "from '" + require('url').pathToFileURL(path.join(__dirname, 'api', relative)).href + "'");
 
   let fake;
   globalThis.__fakeCreateClient = function (url, key) {

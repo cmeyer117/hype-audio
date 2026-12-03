@@ -15,6 +15,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { prepareUpload, completeUpload, recoverUploads, abandonUploads } from './_lib/upload-intents.mjs'
 import { createUploadGate } from './_lib/upload-access.mjs'
+import { boundedFetch } from './_lib/bounded-fetch.mjs'
 const uploadGate = createUploadGate()
 
 const SUPABASE_URL = 'https://vikpcejlyxieguorwysf.supabase.co'
@@ -44,10 +45,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid upload identity' })
     }
     try {
-      const db = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
+      const db = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { global: { fetch: boundedFetch() } })
       const run = action === 'recover' ? recoverUploads : action === 'abandon' ? abandonUploads : null
       return res.status(200).json(run ? await run(db) : await completeUpload(db, uploadId))
-    } catch {
+    } catch (error) {
+      console.error('[upload-clip] ' + action + ' failed:', error?.message) // the cause goes to the function log; the client gets the fixed line
       return res.status(503).json({ error: 'Audio metadata is awaiting confirmation. Retry unfinished uploads.' })
     }
   }
@@ -77,13 +79,14 @@ export default async function handler(req, res) {
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_')
   const objectName = clip ? `clip_${clip.id}_${safeName}` : `clip_${Date.now()}_${Math.random().toString(36).slice(2, 10)}_${safeName}`
 
-  const supabase = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const supabase = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { global: { fetch: boundedFetch() } })
   const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(objectName)
   if (!pub?.publicUrl) return res.status(502).json({ error: 'Could not resolve public URL' })
   if (clip) {
     try { await prepareUpload(supabase, clip.id, objectName, clip, pub.publicUrl) }
     catch (error) {
       if (error?.code === 'UPLOAD_IDENTITY_CONFLICT') return res.status(409).json({ error: 'Recover the original unfinished upload before changing its details.' })
+      console.error('[upload-clip] prepare failed:', error?.message)
       return res.status(503).json({ error: 'Could not save upload recovery metadata' })
     }
   }

@@ -7,6 +7,7 @@
 // reused rather than minting a second one for the same trust boundary).
 import { createClient } from '@supabase/supabase-js'
 import { createUploadGate } from './_lib/upload-access.mjs'
+import { boundedFetch } from './_lib/bounded-fetch.mjs'
 const uploadGate = createUploadGate()
 
 const SUPABASE_URL = 'https://vikpcejlyxieguorwysf.supabase.co'
@@ -98,7 +99,7 @@ export default async function handler(req, res) {
     return
   }
 
-  const supabase = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const supabase = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { global: { fetch: boundedFetch() } })
   const { status, body } = await handleCreateContentIdeaRequest(req.body, supabase)
   res.status(status).json(body)
 }

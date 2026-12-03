@@ -29,4 +29,7 @@ assert.ok(/getElementById\('retry-uploads'\)\.hidden = !\(result\.pending \|\| r
 assert.ok(/catch \(e\) \{ document\.getElementById\('retry-uploads'\)\.hidden = false;/.test(html), 'a failed recovery shows the button');
 assert.ok(/getElementById\('discard-uploads'\)\.hidden = !\(result\.pending \|\| result\.hasMore\)/.test(html), 'discard keeps its pending-or-hasMore rule');
 
+const failShow = /const \{ url, error \} = await HypeAudio\.uploadClipFile\(file, clip\);\s*if \(!url\) \{ document\.getElementById\('retry-uploads'\)\.hidden = false; alert/g;
+assert.equal((html.match(failShow) || []).length, 2, 'a failed upload (form and record save) shows the retry button');
+
 console.log('index retry button selfcheck: ok');

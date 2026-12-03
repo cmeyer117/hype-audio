@@ -1536,7 +1536,7 @@
           delivery_role: metadata.deliveryRole || null,
         };
         const { url, error } = await HypeAudio.uploadClipFile(file, clip);
-        if (!url) { alert(error || 'Upload failed.'); return false; }
+        if (!url) { document.getElementById('retry-uploads').hidden = false; alert(error || 'Upload failed.'); return false; }
         form.reset();
         delete form.dataset.uploadId;
         delete form.dataset.uploadFile;
@@ -1755,7 +1755,7 @@
             delivery_role: document.getElementById('record-delivery-role-input').value || null,
           };
           const { url, error } = await HypeAudio.uploadClipFile(file, clip);
-          if (!url) { alert(error || 'Upload failed.'); return; }
+          if (!url) { document.getElementById('retry-uploads').hidden = false; alert(error || 'Upload failed.'); return; }
           if (cue) HypeAudio.setClipCue(newClipId, cue);
           resetRecordUi();
           if (currentMentality !== null) renderSection(currentPillar, currentMentality);

@@ -2,7 +2,7 @@
 
 Carl's hype clip library (static HTML/JS on Vercel, Supabase project `vikpcejlyxieguorwysf`). Follows `G:\My Drive\Claude\docs\engineering-standard.md`.
 
-- **Test:** `npm test` runs every top-level `*.selfcheck.js`. Bug fixes land with a selfcheck that failed first.
+- **Test:** `npm test` runs every top-level `*.selfcheck.js` and every one under `api/`. Bug fixes land with a selfcheck that failed first.
 - **Deploy:** push to `master` (Vercel). Verify the page loads and a clip plays after a deploy.
 - **Data:** clip metadata lives in `app_state` key `hype-audio` (owner session via `hype-auth.js`); audio files in the public `hype-audio` storage bucket. Uploads go through `/api/upload-clip` (service role, passphrase), with a `hype:upload:<id>` recovery intent saved before the transfer and a checked library receipt before success (`api/_lib/upload-intents.mjs`; the Retry unfinished uploads button recovers a lost reply; Discard marks intents whose audio never arrived `abandoned`, and a retry revives them). Deletes remove the file with the owner session (`sync.js` `hypeRemoveClipFile`); signed-out deletes leave it for the weekly orphan guard.
 - **Secrets:** server keys only in Vercel env or a local `.env` (gitignored). Never in the repo.

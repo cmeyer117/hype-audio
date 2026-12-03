@@ -1,7 +1,7 @@
 # hype-audio-app
 
 Standalone motivation-audio app — upload short hype clips (Goggins/Dorian-style),
-play them back by mentality/moment, filtered by pillar (`iron`/`faith`). Row's gym
+play them back by mentality/moment, filtered by pillar (`mindset`, `iron`, `faith`, `carl`, `speeches`). Row's gym
 player is an independent fork (`row-hype.js` in the Row repo); nothing is copied
 between the two repos, so a playback fix Row needs is a second commit there. Clip
 metadata syncs through `sync.js` under an owner session (`hype-auth.js`); uploads

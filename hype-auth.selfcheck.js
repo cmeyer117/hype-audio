@@ -49,6 +49,9 @@ function load(auth) {
   eq(await load({ getSession: () => Promise.resolve({ data: { session: null } }) }).HypeAuth.status(), 'signedout', 'no session -> signedout');
   eq(await load({ getSession: () => Promise.resolve({ data: { session: { user: { email: 'x@y.z' } } } }) }).HypeAuth.status(), 'signedout', 'a non-owner session is treated as signedout');
   eq(await load({ getSession: () => Promise.reject(new Error('network down')) }).HypeAuth.status(), 'unknown', 'an unreachable auth server -> unknown (offline), not a sign-in prompt');
+  // What auth-js really does when a token refresh cannot reach the server: it resolves, it does not reject (L-064).
+  eq(await load({ getSession: () => Promise.resolve({ data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' } }) }).HypeAuth.status(), 'unknown', 'a refresh that got no answer -> unknown (offline), not a sign-in prompt');
+  eq(await load({ getSession: () => Promise.resolve({ data: { session: null }, error: { name: 'AuthApiError', status: 400, message: 'Invalid Refresh Token' } }) }).HypeAuth.status(), 'signedout', 'a refused refresh token -> signedout');
 
   // signIn: owner succeeds and exposes the token synchronously; non-owner is refused and signed out; errors surface
   {

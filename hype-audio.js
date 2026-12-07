@@ -5,12 +5,23 @@
   'use strict';
   const LS_KEY = 'hype_audio';
 
-  function listClips() {
-    try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+  // A stored list that does not parse (or is not a list) reads as empty, but is never written over: before 2026-12-07 the next save
+  // wrote [] plus the one new item over it, losing the whole local library or play log, and sync then pushed the loss.
+  // ponytail: the unreadable value just stays put; the page shows an empty list until sync or a by-hand fix replaces it.
+  function readList(key) {
+    try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
+  function unreadableList(key) {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return false;
+    try { return !Array.isArray(JSON.parse(raw)); } catch (e) { return true; }
+  }
+
+  function listClips() { return readList(LS_KEY); }
 
   function saveClips(clips) {
+    if (unreadableList(LS_KEY)) throw new Error('The saved clip library could not be read, so it was not overwritten.');
     localStorage.setItem(LS_KEY, JSON.stringify(clips));
   }
 
@@ -1027,10 +1038,7 @@
     return byId[plays[0].clipId];
   }
 
-  function listHypeEvents() {
-    try { return JSON.parse(localStorage.getItem(EVENTS_LS_KEY) || '[]'); }
-    catch (e) { return []; }
-  }
+  function listHypeEvents() { return readList(EVENTS_LS_KEY); }
 
   // The one write path for the event log: prune by age (dropping corrupt or
   // future-dated entries, whose age-diff would otherwise pass), append,
@@ -1057,6 +1065,7 @@
 
   function appendHypeEvent(build) {
     try {
+      if (unreadableList(EVENTS_LS_KEY)) return; // keep an unreadable log rather than replace it with one entry (see readList)
       var now = Date.now();
       var all = listHypeEvents();
       var events = all.filter(function (e) {

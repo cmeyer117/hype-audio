@@ -4,7 +4,7 @@
 // (cache-as-played, not eager) -- see docs/superpowers/specs/2026-07-26-gym-proof-playback-design.md.
 'use strict';
 
-const APP_SHELL_CACHE = 'hype-audio-shell-v13'; // v13 2026-12-07: hype-auth.js client requests give up after 15 s
+const APP_SHELL_CACHE = 'hype-audio-shell-v14'; // v14: an unreadable stored library or event log is never overwritten. v13 2026-12-07: hype-auth.js client requests give up after 15 s
 const AUDIO_CACHE = 'hype-audio-clips-v1';
 
 // Activate deletes every cache not named here, so superseded app-shell versions don't persist.

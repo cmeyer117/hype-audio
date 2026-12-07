@@ -64,8 +64,8 @@ assertEqual(isHealthRequest('https://hype-audio-app.vercel.app/index.html'), fal
 
 // activate: old app-shell caches (v1-v10) must be deleted; only the current shell and the audio clip cache are kept
 const { shouldKeepCache } = require('./sw.js');
-assertEqual(shouldKeepCache('hype-audio-shell-v13'), true, 'the current app-shell cache is kept');
-assertEqual(shouldKeepCache('hype-audio-shell-v12'), false, 'the previous app-shell cache is deleted');
+assertEqual(shouldKeepCache('hype-audio-shell-v14'), true, 'the current app-shell cache is kept');
+assertEqual(shouldKeepCache('hype-audio-shell-v13'), false, 'the previous app-shell cache is deleted');
 assertEqual(shouldKeepCache('hype-audio-clips-v1'), true, 'the audio clip cache is kept');
 assertEqual(shouldKeepCache('hype-audio-shell-v10'), false, 'an old app-shell cache is deleted');
 assertEqual(shouldKeepCache('hype-audio-shell-v1'), false, 'the oldest app-shell cache is deleted');

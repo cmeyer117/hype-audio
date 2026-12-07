@@ -38,6 +38,25 @@
     });
   }
 
+  // Every request the client makes (sync reads and writes, sign-in, token refresh) gives up after 15 s; before 2026-12-07 none
+  // had a limit and a stalled call waited forever. 15 s leaves a slow sign-in or refresh room. An aborted refresh reaches
+  // auth-js as AuthRetryableFetchError, which keeps the stored session (vendor/supabase-js-2.118.0.js, _callRefreshToken).
+  // A caller's own signal still cancels. Clip uploads do not use this client (hype-audio.js has its own deadlines).
+  // ponytail: an AbortController timer, not AbortSignal.timeout (missing in Safari before 16); the timer is never cleared, so
+  // it also bounds the body read, and aborting a finished request does nothing.
+  var REQUEST_MS = 15000;
+  function boundedFetch(input, init) {
+    if (typeof AbortController === 'undefined') return fetch(input, init);
+    var ctrl = new AbortController();
+    var caller = init && init.signal;
+    if (caller) {
+      if (caller.aborted) ctrl.abort(caller.reason);
+      else caller.addEventListener('abort', function () { ctrl.abort(caller.reason); }, { once: true });
+    }
+    setTimeout(function () { ctrl.abort(new Error('Supabase request timed out after ' + REQUEST_MS / 1000 + ' s')); }, REQUEST_MS);
+    return fetch(input, Object.assign({}, init, { signal: ctrl.signal }));
+  }
+
   var _supa = null;
   var _session = null;       // the current OWNER session, or null
   var _listeners = [];
@@ -45,7 +64,7 @@
 
   function getClient() {
     if (!window.supabase) return null;
-    if (!_supa) _supa = window.supabase.createClient(cfg.URL, cfg.KEY);
+    if (!_supa) _supa = window.supabase.createClient(cfg.URL, cfg.KEY, { global: { fetch: boundedFetch } });
     if (!_watching) {
       _watching = true;
       _supa.auth.onAuthStateChange(function (_evt, session) {
@@ -68,6 +87,8 @@
     if (!supa) return 'unknown';
     var got = await withTimeout(supa.auth.getSession(), 6000, null);
     if (got === null) return 'unknown';
+    // auth-js resolves (never rejects) a refresh that got no answer, with the stored session kept: that is offline, not signed out.
+    if (got && got.error && got.error.name === 'AuthRetryableFetchError') return 'unknown';
     var s = got && got.data && got.data.session;
     if (isOwner(s)) { _session = s; return 'owner'; }
     _session = null;

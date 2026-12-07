@@ -46,12 +46,19 @@
       }
       return out;
     }
+    // null when a synced value does not parse: sending it would write the raw string over the cloud copy (2026-12-07). Nothing is
+    // pushed or flushed until the next full pull (page load) replaces it: applyRemote merges a corrupt local value as empty.
+    // ponytail: a wake pull skips the full read when the cloud version has not moved, so repair waits for a reload; rare enough.
+    let unreadableLogged = false;
     function collect() {
       const out = {};
       for (const k of listAllKeys()) {
         const v = localStorage.getItem(k);
         if (v == null) continue;
-        try { out[k] = JSON.parse(v); } catch (e) { out[k] = v; }
+        try { out[k] = JSON.parse(v); } catch (e) {
+          if (!unreadableLogged) { unreadableLogged = true; report(new Error('hype sync: local ' + k + ' does not parse; not sending it'), 'sync:unreadable'); }
+          return null;
+        }
       }
       return out;
     }
@@ -221,7 +228,7 @@
       // The next refetch/realtime event retries the apply; a successful apply resumes pushing.
       if (statusState.applyFailed) return;
       const state = collect();
-      if (isTrivial(state)) return;
+      if (!state || isTrivial(state)) return; // null: a synced value does not parse (see collect)
       const json = JSON.stringify(state);
       if (json === lastSyncedJson) return;
       statusState.pushInFlight = true;
@@ -249,7 +256,9 @@
           if (pull.error) { error = pull.error; status = pull.status; break; }
           cloudUpdatedAt = (pull.data && pull.data.updated_at) || null;
           if (pull.data && pull.data.data) { lastSyncedJson = JSON.stringify(pull.data.data); applyRemote(pull.data.data); }
-          sendState = collect(); sendJson = JSON.stringify(sendState);
+          sendState = collect();
+          if (!sendState) { error = { message: 'local state does not parse' }; break; }
+          sendJson = JSON.stringify(sendState);
           if (isTrivial(sendState) || sendJson === lastSyncedJson) { error = null; break; } // merge left nothing to send
         }
       } catch (e) {
@@ -303,7 +312,7 @@
       if (now - lastFlushAt < 1000) return;
       lastFlushAt = now;
       const state = collect();
-      if (isTrivial(state)) return;
+      if (!state || isTrivial(state)) return; // null: a synced value does not parse (see collect)
       const json = JSON.stringify(state);
       if (json === lastSyncedJson) return;
       // Only mark synced once the response actually comes back ok -- a
@@ -372,7 +381,7 @@
             statusState.applyFailed = false;
             applyFailLogged = false;
           }
-          if (!(data && data.data && Object.keys(data.data).length > 0) && Object.keys(collect()).length > 0) {
+          if (!(data && data.data && Object.keys(data.data).length > 0) && Object.keys(collect() || {}).length > 0) {
             schedulePush();
           }
           updateStatus();

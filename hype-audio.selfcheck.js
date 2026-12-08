@@ -60,6 +60,16 @@ assertEqual(HypeAudio.pickFavoriteWeighted({ mentality: 'brace', deliveryRole: [
 assertEqual(HypeAudio.pickFavoriteWeighted({ useCase: 'study_focus', deliveryRole: ['noise'] }).id, 'focus1', 'pickFavoriteWeighted(useCase+deliveryRole) narrows to the matching clip');
 assertEqual(HypeAudio.pickFavoriteWeighted({ useCase: 'nonexistent-use-case' }), null, 'pickFavoriteWeighted(useCase) returns null when nothing matches');
 
+// Beds (music/instrumental/noise/silence_baseline) never enter a hype loop when the filter names no deliveryRole.
+const storeBeforeBeds = Object.assign({}, store);
+['music', 'instrumental', 'noise', 'silence_baseline'].forEach((role) => {
+  HypeAudio.addClip({ id: 'bed-' + role, title: 'Bed', mentality: 'bedtest', moment: 'pre_workout', pillar: 'iron', delivery_role: role, play_count: 0 });
+  assertEqual(HypeAudio.pickRandom({ mentality: 'bedtest' }), null, 'pickRandom without deliveryRole skips a ' + role + ' bed');
+  assertEqual(HypeAudio.pickFavoriteWeighted({ mentality: 'bedtest' }), null, 'pickFavoriteWeighted without deliveryRole skips a ' + role + ' bed');
+  assertEqual(HypeAudio.pickRandom({ mentality: 'bedtest', deliveryRole: [role] }).id, 'bed-' + role, 'pickRandom naming deliveryRole ' + role + ' still finds the bed');
+});
+Object.keys(store).forEach((k) => { if (k in storeBeforeBeds) store[k] = storeBeforeBeds[k]; });
+
 // deleteClip is a soft-delete (tombstone) — the whole reason is so a cloud-sync
 // merge from another device/tab can't silently un-delete a clip (mergeArrays
 // in sync.js can't tell "never synced" from "deleted" once an entry is just gone).

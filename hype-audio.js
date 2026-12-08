@@ -156,6 +156,7 @@
   // optional, pillar and deliveryRole as a string or an array of strings.
   // One implementation so the two pickers can't drift -- the favorites copy
   // used to silently ignore useCase/deliveryRole.
+  const NON_HYPE_ROLES = ['music', 'instrumental', 'noise', 'silence_baseline'];
   function clipFilterPredicate(filter) {
     const pillars = Array.isArray(filter.pillar) ? filter.pillar : (filter.pillar ? [filter.pillar] : null);
     const deliveryRoles = Array.isArray(filter.deliveryRole) ? filter.deliveryRole : (filter.deliveryRole ? [filter.deliveryRole] : null);
@@ -165,7 +166,8 @@
         // Speeches are opened by hand: a filter that names no pillar (the auto mid-set / PR pickers) never reaches them.
         (pillars ? pillars.indexOf(c.pillar) !== -1 : c.pillar !== 'speeches') &&
         (!filter.useCase || c.use_case === filter.useCase) &&
-        (!deliveryRoles || deliveryRoles.indexOf(c.delivery_role) !== -1);
+        // Beds (music, noise) are played by hand or by a filter that names their role, never as a hype clip.
+        (deliveryRoles ? deliveryRoles.indexOf(c.delivery_role) !== -1 : NON_HYPE_ROLES.indexOf(c.delivery_role) === -1);
     };
   }
 
